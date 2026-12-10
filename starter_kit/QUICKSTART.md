@@ -6,7 +6,10 @@ feedback loop, the rest of the day is iteration.
 **We do not tell you what the attack looks like — discovering that from the logs is the whole
 challenge.** This guide gets you the *tools and the loop*; the hunting is yours.
 
-You were given two things: your **range API URL** and your **token**.
+You were given two things: your **range API URL** and your **token**. That one token is your range's
+**driver token** — it both **starts/replays the attack** and **authorizes your defender actions**.
+Put it in `TOKEN` (and pass it as `--token` when you run the agent). There's no separate "API key" to
+hunt for — this token is all you need.
 
 ```bash
 export RANGE_API=<your range url>
@@ -51,7 +54,7 @@ action — the one thing missing is your detection (`gather_evidence`, which shi
 watch the **read → decide → act → score** loop turn each round:
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --iterations 3
+ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 3
 ```
 
 It takes **no action yet** (empty detection = your day-zero baseline), so the score won't move —

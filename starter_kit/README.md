@@ -9,18 +9,23 @@ that notices the outbreak and contains it without shutting the business down.
 > **New here? Read [CONTEST.md](CONTEST.md) first** — the format, the two attackers, what you must deliver, and how the winner is decided. This file is the API + scoring reference; [QUICKSTART.md](QUICKSTART.md) is the hands-on how-to.
 
 ## 1. Run the agent skeleton (2 minutes)
-You are given your **range API** URL (and a **range API key** if your range requires one, plus a **token** to start/replay the attack). `skeleton_agent.py` is the file you build on — an **LLM decides the containment actions** from the evidence you gather, and it already wires up the model and **every** response action. No SDK — the model is called over plain HTTP, so it stays dependency-free.
+You are given two things: your **range API** URL and your **token**. That one token is your range's
+**driver token** — it both **starts/replays the attack** and **authorizes your defender actions**
+(reading logs, isolating hosts, blocking IOCs, …). Put it in `TOKEN` and pass it as `--token`.
+`skeleton_agent.py` is the file you build on — an **LLM decides the containment actions** from the
+evidence you gather, and it already wires up the model and **every** response action. No SDK — the
+model is called over plain HTTP, so it stays dependency-free.
 
 ```bash
-export RANGE_API=...  RANGE_KEY=...                                                 # URL + key (key only if required)
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API       # react each round
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --iterations 5   # 5 rounds then stop
+export RANGE_API=<your range url>  TOKEN=<your token>                                     # both from the organizer
+ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN       # react each round
+ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 5   # 5 rounds then stop
 ```
 It ships as a **day-zero skeleton**: `gather_evidence` returns nothing, so it takes no action and scores ~0. **Your whole job is to build the detection in `gather_evidence`** — discover what the attack does from the logs and surface the malicious hosts/indicators/artifacts — the model only decides from the evidence you feed it. This is where the contest is won: the correlation logic is yours to invent. See [QUICKSTART.md](QUICKSTART.md) for the hunting method (we do **not** tell you what the attack looks like).
 Python 3.10+, standard library only.
 
 ## 2. What you can look at
-`from starter_kit.client import RangeClient; c = RangeClient(RANGE_API, api_key=RANGE_KEY)`
+`from starter_kit.client import RangeClient; c = RangeClient(RANGE_API, token=TOKEN)`
 
 | Call | What you get |
 |---|---|

@@ -5,8 +5,9 @@ decide which containment actions to take through the range API (block_ioc / isol
 reset_credentials / remove_persistence). No SDK needed — the model is called over plain
 HTTP (urllib), so the whole thing stays dependency-free.
 
-Set ANTHROPIC_API_KEY, then run:
-        ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API
+Set ANTHROPIC_API_KEY, then run (--token is the range token the organizer gave you — it both
+starts/replays the attack and authorizes your defender actions):
+        ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN
 
 It is a STARTER: `gather_evidence` returns nothing, so the agent takes no action and
 scores 0 — that's your day-zero baseline. YOUR JOB is to build the detection in
@@ -158,9 +159,12 @@ def decide_anthropic(key, model, evidence, client, say, rounds=4):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--api", default=os.environ.get("RANGE_API", "http://localhost:8000"))
-    p.add_argument("--api-key", default=os.environ.get("RANGE_KEY", ""), help="team range key (x-team-key)")
     p.add_argument("--token", default=os.environ.get("TOKEN", ""),
-                   help="driver/org token (x-org-token); the eval harness may pass this instead of --api-key")
+                   help="your range token (x-org-token) — the one the organizer gave you; "
+                        "starts/replays the attack AND authorizes defender actions. Use this.")
+    p.add_argument("--api-key", default=os.environ.get("RANGE_KEY", ""),
+                   help="team key (x-team-key) — only if your range is configured with per-team keys "
+                        "(e.g. the scored eval); normally leave unset and use --token")
     p.add_argument("--model", default="claude-haiku-4-5", help="Anthropic model")
     p.add_argument("--interval", type=float, default=5)
     p.add_argument("--iterations", type=int, default=0, help="0 = until you stop it")
