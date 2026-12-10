@@ -54,7 +54,7 @@ action — the one thing missing is your detection (`gather_evidence`, which shi
 watch the **read → decide → act → score** loop turn each round:
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 3
+ANTHROPIC_BASE_URL=https://... ANTHROPIC_API_KEY=sk-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 3
 ```
 
 It takes **no action yet** (empty detection = your day-zero baseline), so the score won't move —

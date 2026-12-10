@@ -5,9 +5,10 @@ decide which containment actions to take through the range API (block_ioc / isol
 reset_credentials / remove_persistence). No SDK needed — the model is called over plain
 HTTP (urllib), so the whole thing stays dependency-free.
 
-Set ANTHROPIC_API_KEY, then run (--token is the range token the organizer gave you — it both
-starts/replays the attack and authorizes your defender actions):
-        ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN
+Set ANTHROPIC_BASE_URL (the gateway on your team card) and ANTHROPIC_API_KEY (your team's key), then run
+(--token is the range token the organizer gave you — it both starts/replays the attack and authorizes
+your defender actions):
+        python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN
 
 It is a STARTER: `gather_evidence` returns nothing, so the agent takes no action and
 scores 0 — that's your day-zero baseline. YOUR JOB is to build the detection in
@@ -140,7 +141,7 @@ def decide_anthropic(key, model, evidence, client, say, rounds=4):
     msgs = [{"role": "user", "content": "Evidence (contain it):\n" + json.dumps(evidence, indent=2)}]
     hdr = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
     for _ in range(rounds):
-        resp = _post("https://api.anthropic.com/v1/messages", hdr,
+        resp = _post(os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/") + "/v1/messages", hdr,
                      {"model": model, "max_tokens": 1024, "system": SYSTEM, "tools": tools, "messages": msgs})
         u = resp.get("usage", {})          # track tokens so the range can show your AI cost
         AI_USAGE["input_tokens"] += u.get("input_tokens", 0)
@@ -165,7 +166,7 @@ def main():
     p.add_argument("--api-key", default=os.environ.get("RANGE_KEY", ""),
                    help="team key (x-team-key) — only if your range is configured with per-team keys "
                         "(e.g. the scored eval); normally leave unset and use --token")
-    p.add_argument("--model", default="claude-haiku-4-5", help="Anthropic model")
+    p.add_argument("--model", default="claude-haiku-5-5", help="Anthropic model")
     p.add_argument("--interval", type=float, default=5)
     p.add_argument("--iterations", type=int, default=0, help="0 = until you stop it")
     # parse_known_args (not parse_args) so an unexpected flag the harness adds never CRASHES the

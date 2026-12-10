@@ -18,11 +18,12 @@ model is called over plain HTTP, so it stays dependency-free.
 
 ```bash
 export RANGE_API=<your range url>  TOKEN=<your token>                                     # both from the organizer
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN       # react each round
-ANTHROPIC_API_KEY=sk-ant-... python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 5   # 5 rounds then stop
+export ANTHROPIC_BASE_URL=https://...  ANTHROPIC_API_KEY=sk-...                          # the LLM gateway + your team's key (team card)
+python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN                    # react each round
+python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN --iterations 5     # 5 rounds then stop
 ```
 It ships as a **day-zero skeleton**: `gather_evidence` returns nothing, so it takes no action and scores ~0. **Your whole job is to build the detection in `gather_evidence`** — discover what the attack does from the logs and surface the malicious hosts/indicators/artifacts — the model only decides from the evidence you feed it. This is where the contest is won: the correlation logic is yours to invent. See [QUICKSTART.md](QUICKSTART.md) for the hunting method (we do **not** tell you what the attack looks like).
-Python 3.10+, standard library only.
+Python 3.10+, standard library only. Your key works with `claude-haiku-5-5` (the default) and has **$100 for the whole event**; check what you've spent with `curl -H "x-api-key: $ANTHROPIC_API_KEY" "$ANTHROPIC_BASE_URL/key/info"`. For long answers, use `"stream": true`: a reply that sends nothing for 120 s is cut, and still costs you.
 
 ## 2. What you can look at
 `from starter_kit.client import RangeClient; c = RangeClient(RANGE_API, token=TOKEN)`
