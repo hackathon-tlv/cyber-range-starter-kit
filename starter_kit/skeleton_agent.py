@@ -257,8 +257,13 @@ def main():
                 print(f"run over — score_v2 {card.get('score_v2', '?')}, "
                       f"outcome {card.get('outcome', '?')}. Stopping.")
                 break
-            except RangeError:
-                pass   # 409 = still live; keep defending
+            except RangeError as e:
+                # 409 = still live (normal, keep defending). 403 = your --token isn't this range's
+                # driver token, so run-end can NEVER be detected and the agent loops forever -- warn
+                # loudly instead of silently swallowing it (also means you can't start/stop/reset).
+                if "403" in str(e):
+                    print("  [!] scorecard 403 — your --token is missing or not this range's driver "
+                          "token; run-end can't be detected (and you can't start/stop/reset). Fix --token.")
         except RangeError as e:
             print(f"round {n}: {e}")
         # Floor the loop at 0.5s so --interval 0 can't BUSY-LOOP: each round opens a fresh
