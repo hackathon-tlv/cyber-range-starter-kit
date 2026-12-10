@@ -26,7 +26,13 @@ class RangeError(Exception):
 class RangeClient:
     def __init__(self, base_url: str, dry_run: bool = False, say: Callable[[str], None] = print,
                  api_key: str = "", token: str = "") -> None:
-        self.base = base_url.rstrip("/")
+        # Tolerate a bare host (e.g. "d1xp4qmsn86get.cloudfront.net" or "localhost:8101") with no
+        # scheme -- urllib needs one, so default to https:// (http:// for localhost/127.0.0.1).
+        base = (base_url or "").strip().rstrip("/")
+        if base and "://" not in base:
+            local = base.startswith(("localhost", "127.0.0.1", "0.0.0.0", "[::1]"))
+            base = ("http://" if local else "https://") + base
+        self.base = base
         self.dry_run = dry_run
         self.say = say
         self.api_key = api_key              # your team's key; the range refuses requests without it
