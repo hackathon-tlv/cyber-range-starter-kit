@@ -246,12 +246,19 @@ def main():
             s = client.score()
             print(f"round {n}: live {s['live_score']}/{s['max_live_score']} "
                   f"(availability now {s['availability_now']})  evidence: {len(ev)} host(s)")
-            # stop once the attacker has won — the ransomware is deployed, there is nothing
-            # left to contain (isolating remaining hosts only limits the damage; see README).
-            if s.get("attacker_won"):
-                print(f"attacker WON — objective reached, {s.get('encrypted_hosts', '?')} hosts encrypted. "
-                      f"Stopping. (Build stronger detection in gather_evidence to prevent this.)")
+            # Stop once the RUN is over -- for ANY reason: attacker won, OR you evicted/contained
+            # it, OR it gave up (stalled). /score only reveals `attacker_won` (it deliberately
+            # hides "evicted"/"contained" so it can't be used as a live oracle), so an agent that
+            # only checks attacker_won keeps looping forever after a *successful* defence. The
+            # scorecard is the real signal: it returns 409 while the run is live and the full
+            # 0-100 grade once it has ended -- so a successful call means "the round is over".
+            try:
+                card = client.scorecard()
+                print(f"run over — score_v2 {card.get('score_v2', '?')}, "
+                      f"outcome {card.get('outcome', '?')}. Stopping.")
                 break
+            except RangeError:
+                pass   # 409 = still live; keep defending
         except RangeError as e:
             print(f"round {n}: {e}")
         # Floor the loop at 0.5s so --interval 0 can't BUSY-LOOP: each round opens a fresh
