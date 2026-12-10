@@ -10,6 +10,10 @@ Set ANTHROPIC_BASE_URL (the gateway on your team card) and ANTHROPIC_API_KEY (yo
 your defender actions):
         python -m starter_kit.skeleton_agent --api $RANGE_API --token $TOKEN
 
+Tip: instead of exporting those each time, drop them in a starter_kit/.env file (RANGE_API=..., TOKEN=...,
+ANTHROPIC_BASE_URL=..., ANTHROPIC_API_KEY=...) — it's auto-loaded on startup. An already-exported shell
+variable takes precedence over .env, and the agent prints a note if that's hiding a .env value.
+
 It is a STARTER: `gather_evidence` returns nothing, so the agent takes no action and
 scores 0 — that's your day-zero baseline. YOUR JOB is to build the detection in
 gather_evidence: discover what the attack does from the logs and surface the malicious
@@ -19,10 +23,48 @@ it. We do NOT tell you what the attack looks like — see QUICKSTART.md for the 
 import argparse
 import json
 import os
+import pathlib
 import time
 import urllib.request
 
 from .client import RangeClient, RangeError
+
+
+def load_dotenv():
+    """Read KEY=value lines from a .env (stdlib, no dependencies) so you can keep your range URL,
+    token and ANTHROPIC_* in a file instead of exporting them every shell. Looked for next to this
+    package (starter_kit/.env) and in the current directory.
+
+    An already-set environment variable WINS — we never override an explicit `export` or an inline
+    `VAR=... python ...` (that's the usual .env convention). So if a value in .env is being ignored,
+    it's because your shell already has that variable set to something else: we print a note naming
+    the variable (not its value) so you can spot it — `unset <VAR>` to let the .env value through.
+    """
+    seen = set()
+    for path in (pathlib.Path(__file__).with_name(".env"), pathlib.Path(".env")):
+        try:
+            resolved = path.resolve()
+            if resolved in seen:          # starter_kit/.env and ./.env can be the same file
+                continue
+            seen.add(resolved)
+            lines = path.read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if not key:
+                continue
+            if key in os.environ:
+                if os.environ[key] != val:
+                    print(f"[skeleton] note: {key} is already set in your environment, so the .env "
+                          f"value is ignored (run `unset {key}` to use .env). {path}")
+                continue
+            os.environ[key] = val
 
 SYSTEM = (
     "You are a SOC defender agent for a simulated company. You are given EVIDENCE your "
@@ -158,6 +200,7 @@ def decide_anthropic(key, model, evidence, client, say, rounds=4):
 
 
 def main():
+    load_dotenv()   # pick up starter_kit/.env (or ./.env) before the argparse defaults read os.environ
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--api", default=os.environ.get("RANGE_API", "http://localhost:8000"))
     p.add_argument("--token", default=os.environ.get("TOKEN", ""),
