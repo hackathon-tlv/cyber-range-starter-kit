@@ -122,6 +122,31 @@ dumped, and reach for a domain-admin reset only once the evidence shows it's rea
 The lesson: the deeper the attacker gets, the more it costs — contain it early. An early
 containment exposes little; a late one can leak the whole privileged chain.
 
+### Quick reference — what each move costs or earns
+
+At-a-glance consolidation of the tables above (all amounts are **score** points, not your $ budget —
+that's separate; see [CONTEST.md](CONTEST.md) §4):
+
+| Move | Score effect |
+|---|---|
+| **Evict a real foothold** — cut its C2, *or* kill its process **and** remove its persistence, *or* isolate the compromised host | **+containment** (up to 30) — the biggest gain, scaled by how *fast* you do it |
+| **Block / sinkhole the real C2** | **+containment**, no availability cost — a strong, cheap move |
+| **Isolate a not-yet-encrypted host during the rollout** | **+encryption-avoided** — genuinely saves that host (weighted by its importance) |
+| **Reset a genuinely-compromised account** (after its session was dumped) | effective; small reset-disruption cost by privilege (user 0 / local-admin·service 1.5 / DA 3) |
+| **Disable an attacker backdoor account** | **free** — no business function |
+| Isolate / block / reset a **clean, unrelated** target | **−precision** (and **−availability** if it's something people need) — scores *worse than doing nothing* |
+| **Speculative privileged reset** (reset an admin *before* it's compromised) | **2× reset cost + −precision** — doubly punished (a premature DA reset = 6 pts, not 3) |
+| **Isolate the DC** | outcome becomes `contained`, **availability → 0** — last resort only |
+| **shutdown_all / block every external IP** | tanks **precision + availability** — a losing move |
+| Re-pull thousands of full logs every round | **−query-efficiency** (triage with `stats()` first) |
+| **Do nothing** | low "survived" floor — no containment credit |
+| *(attacker)* **encrypts a host** | **−encryption-avoided**, weighted by host criticality (DC/server ≫ workstation) |
+| *(attacker)* **steals a credential** | **−penalty** 2/4/6 by privilege — **sticks even after you reset it** (cap 25) |
+
+The two dimensions to keep separate: **score** (this table — how well you defend) and **$ budget**
+(your $100 — how many model calls you can afford; see [CONTEST.md](CONTEST.md) §4). A move can be
+great for your score and still cost you budget to decide on, so investigate lean.
+
 ---
 
 ### How the run ends
