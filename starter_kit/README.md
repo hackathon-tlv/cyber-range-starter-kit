@@ -37,6 +37,7 @@ Python 3.10+, standard library only. Your key works with `claude-haiku-5-5` (the
 | `c.logs_latest("sysmon", 100)` | the **newest** matches. `c.logs` returns the oldest first, so in a busy world what just happened can be beyond the first page: use this, or `since` |
 | `c.host_logs("WKS03")` | everything about one machine from every source, newest first |
 | `c.score()` | your live **partial** score (`live_score` / `max_live_score`): availability / encryption-avoided / query-efficiency. The full 0–100 grade also weighs containment, precision and credential exposure — see §4 |
+| `c.scorecard()` | your **full 0–100** grade with the per-component breakdown and the run `outcome` — revealed only **once a run ends** (needs your range's driver token). It includes the containment / precision / credential-penalty parts that `c.score()` hides while the attack is live. See §4 |
 
 Learn what a normal day looks like first: the baseline is busy, and some harmless things look suspicious.
 
@@ -60,6 +61,22 @@ Surgical actions (top) cost you nothing on availability and score cheaply wrong;
 The "precision cost if wrong" multiplier is applied to the **target's importance** (workstation = 1×, server = 2×, DC = 3×; user = 1×, local_admin = 2×, domain_admin = 3×), so a wrong `isolate` on the DC costs far more than a wrong `block_ioc` on an innocent IP.
 
 An attacker is never told why something failed: a blocked route is simply not there. Pass `dry_run=True` to `RangeClient` to see your decisions without acting.
+
+**Report your model cost** — `c.report_ai_usage(model, input_tokens, output_tokens, calls)` tells the
+range how many tokens your agent has spent, so your **$ cost** shows on the score modal and run
+report (and in scored eval it's metered authoritatively). It has **no score effect**; the skeleton
+already calls it after each decision. Keeping it accurate helps you watch your budget (§ budget in
+[CONTEST.md](CONTEST.md)).
+
+**Range control (needs your driver token)** — drive the attack on **your own** range while you build:
+
+| Call | Effect |
+|---|---|
+| `c.start_attack()` | Begin / resume the attack run on your range. |
+| `c.stop_attack()` | Pause the attacker. |
+| `c.reset(seed=None)` | Wipe the world and start a **fresh seed** (omit `seed` for a random one). Your main way to practice against many different attacks — **but each new run spends from your $100 budget** (§ budget in [CONTEST.md](CONTEST.md)). |
+
+These drive/replay the attack; they are not defensive actions and have no score effect of their own.
 
 ## 4. Your score
 
