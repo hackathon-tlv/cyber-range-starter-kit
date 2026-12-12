@@ -27,7 +27,7 @@ build once, then harden for the final level.
 
 | Phase | Level | What you do |
 |---|---|---|
-| **Phase 1 — Build** | `very_hard` | Develop your agent against your own practice range. Run it against **as many seeds as you want** (`c.reset()` gives a fresh one each time). |
+| **Phase 1 — Build** | `very_hard` | Develop your agent against your own practice range. Run it against **as many seeds as your budget allows** (`c.reset()` gives a fresh one each time) — but **every run spends from your one $100 contest budget** (see §4), so pace it. |
 | **Checkpoint** | `very_hard` | **Submit your agent by PR** (see §5). The organizer runs it on the eval platform against a **fixed set of 5 hidden seeds** and hands back a diagnostic. |
 | **Phase 2 — Harden** | `extreme` | We switch the attacker to the **`extreme`** level. **Adjust your agent** to the harder attacker and **submit an updated PR**. |
 | **Final eval** | `extreme` | Every team's final agent faces the AI attacker on the **extreme** level, on a fixed hidden seed set. **This decides the winner.** |
@@ -72,11 +72,25 @@ Your Phase-2 job is to find where your Phase-1 detection goes blind and close th
 |---|---|
 | **Range API URL** | Your private simulated company + AI attacker. Everything flows through it. |
 | **Team token** | Lets you start/replay the attack on your range (`c.start_attack()` / `c.reset()`). Reads and actions need no token. |
-| **Model API key** | So your agent can call the LLM to make its containment decisions (`claude-haiku-5-5`, $100 for the whole event). |
+| **Model API key** | Calls the LLM for your agent's decisions — and **meters your one shared budget** (`claude-haiku-5-5`). |
 | **This starter kit** | `client.py` (the API wrapper), `skeleton_agent.py` (the LLM defender skeleton you extend — it already wires up the model and every response action), and these docs. Stdlib only. |
 
 You read your logs **through the range API** (`c.logs(...)`, `c.host(...)`) — there is no
 separate SIEM UI.
+
+> ### ⚠️ Budget — read this. You have **$100 for the ENTIRE contest**.
+> That single $100 covers **both levels** (`very_hard` *and* `extreme`) **and both agents**: the
+> **AI attacker** driving your practice range *and* your **defender's** model calls **both draw on
+> your $100**. Every practice run spends real money — there's no per-seed cap, but **budget is the
+> real limit on how much you can practice.**
+>
+> - **Pace yourself.** Don't burn it all on Phase 1 — you still have to **harden for `extreme`**, and
+>   that costs budget too. A team that spends $90 on `very_hard` has almost nothing left for the final.
+> - **Check what's left often:** `curl -H "x-api-key: $ANTHROPIC_API_KEY" "$ANTHROPIC_BASE_URL/key/info"`.
+> - **Spend less per run:** investigate lean (fewer, cheaper model calls — the same `query_efficiency`
+>   the score rewards), and only call the model on *new* evidence, not every round.
+> - **When the budget runs out, you can't run anymore** — so make sure your **best agent is already
+>   submitted** (§5) before you hit zero. An unsubmitted agent you can no longer test can't be scored.
 
 ---
 
@@ -241,7 +255,8 @@ final. A big gap means you're overfitting — fix it before you harden for `extr
 - Correlate multiple weak signals into a confident, *precise* verdict before acting.
 - Feed your model **structured, verified evidence** — not raw attacker-controlled log text. At
   `extreme`, text in the logs may be trying to talk your model out of acting.
-- Test against **fresh practice seeds** often (`c.reset()`), and re-test after you switch to `extreme`.
+- Test against **fresh practice seeds** (`c.reset()`), and re-test after you switch to `extreme` — but
+  **watch your $100 budget** (§4): pace your runs and keep enough to harden for the final.
 - Keep a continuous detect→act loop — the attacker moves in real time and you can't pause it.
 
 **Don't**
@@ -259,5 +274,6 @@ Phase 1 you build and harden on **`very_hard`** and submit by **PR** at the chec
 switch to **`extreme`** and you submit an updated PR. The **winner is the top mean score on the
 `extreme` final**, with worst-case robustness as the tiebreaker. **All teams submit a written
 report** reverse-engineering the attack; the **top 5 present** their agent strategy *and* the
-attacker's TTPs/kill-chain to human judges. We don't tell you what the attack is — finding it,
-detecting it, and explaining it is the whole game.
+attacker's TTPs/kill-chain to human judges. And mind your **one $100 budget for the whole contest**
+(attacker + defender, both levels) — pace it, and submit before it runs out. We don't tell you what
+the attack is — finding it, detecting it, and explaining it is the whole game.
